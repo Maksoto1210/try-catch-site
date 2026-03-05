@@ -1,0 +1,644 @@
+<!-- index.html -->
+<!doctype html>
+<html lang="bg">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>try-catch в WinForms (C# • ADO.NET • SQL Server)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg">
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+    <div class="grid"></div>
+  </div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark">TC</div>
+      <div class="brandText">
+        <div class="title">Обработка на грешки (try-catch)</div>
+        <div class="subtitle">WinForms • C# • ADO.NET • SQL Server</div>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <a href="#s1">Начало</a>
+      <a href="#s3">try-catch</a>
+      <a href="#s6">БД грешки</a>
+      <a href="#s9">Архитектура</a>
+      <a href="#s11">Въпроси</a>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <section id="s1" class="slide hero">
+      <div class="heroCard">
+        <h1>Как try-catch спасява приложенията от срив</h1>
+        <p>
+          Цел: да разберем какво са грешките, как работи механизмът try-catch,
+          как обработваме проблеми при работа с база данни и защо това е критично
+          за информационните системи.
+        </p>
+
+        <div class="ctaRow">
+          <a class="btn" href="#s2">Започни</a>
+          <a class="btn ghost" href="#demo">Демо</a>
+        </div>
+
+        <div class="meta">
+          <div class="chip">Теория</div>
+          <div class="chip">Практика</div>
+          <div class="chip">Схема</div>
+          <div class="chip">Въпроси</div>
+          <div class="chip">Задачи</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="s2" class="slide">
+      <div class="card">
+        <h2>1) Какво е грешка в програмата?</h2>
+        <div class="two">
+          <div>
+            <div class="k">Основни видове</div>
+            <ul class="list">
+              <li><b>Синтактична грешка</b> — кодът не се компилира (липсва ;, грешен тип).</li>
+              <li><b>Логическа грешка</b> — програмата работи, но дава грешен резултат.</li>
+              <li><b>Runtime error</b> — проблем по време на изпълнение (деление на 0, невалиден parse).</li>
+              <li><b>Exception</b> — обект, който описва възникнала грешка и прекъсва нормалния поток.</li>
+            </ul>
+          </div>
+          <div class="note">
+            <div class="noteTitle">Ключова идея</div>
+            <p>
+              Синтактичните грешки се хващат от компилатора. Runtime проблемите се появяват
+              при реална работа — например потребителят въвежда букви вместо число или SQL Server е спрян.
+            </p>
+            <div class="mini">
+              <span class="tag">compile-time</span>
+              <span class="tag">runtime</span>
+              <span class="tag">exception</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="s3" class="slide">
+      <div class="card">
+        <h2>2) Какво е Exception в C#?</h2>
+        <div class="two">
+          <div>
+            <p>
+              В C# грешките по време на изпълнение се представят като обекти от тип <b>Exception</b>
+              или негови наследници.
+            </p>
+            <div class="k">Примери за често срещани Exception-и</div>
+            <div class="chips">
+              <span class="chip warn">FormatException</span>
+              <span class="chip warn">NullReferenceException</span>
+              <span class="chip warn">InvalidOperationException</span>
+              <span class="chip warn">SqlException</span>
+            </div>
+            <p class="muted">
+              Ако exception не бъде „хванат“, приложението често спира (crash) и потребителят губи текущата си работа.
+            </p>
+          </div>
+          <div class="codeCard">
+            <div class="codeTop">
+              <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+              <span class="codeTitle">Пример: невалиден parse</span>
+            </div>
+<pre><code>int age = int.Parse(txtAge.Text); // ако е "abc" → FormatException</code></pre>
+            <div class="hint">Решението: try-catch + смислено съобщение към потребителя.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="s4" class="slide">
+      <div class="card">
+        <h2>3) Структура на try-catch-finally</h2>
+        <div class="two">
+          <div class="codeCard">
+            <div class="codeTop">
+              <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+              <span class="codeTitle">Шаблон</span>
+            </div>
+<pre><code>try
+{
+    // код, който може да хвърли грешка
+}
+catch (Exception ex)
+{
+    // обработка на грешката
+}
+finally
+{
+    // изпълнява се винаги (по избор)
+}</code></pre>
+          </div>
+          <div>
+            <div class="k">Какво прави всяка част?</div>
+            <ul class="list">
+              <li><b>try</b> — пробваме да изпълним рисковия код.</li>
+              <li><b>catch</b> — ако възникне грешка, „хващаме“ я и реагираме (MessageBox, лог, възстановяване).</li>
+              <li><b>finally</b> — изпълнява се винаги (полезно за затваряне/освобождаване на ресурси).</li>
+              <li><b>ex</b> — обектът с информация за грешката (тип, съобщение, stack trace).</li>
+            </ul>
+            <div class="callout">
+              try-catch не „поправя“ грешката магически. Той дава <b>контрол</b>: да покажеш съобщение, да запишеш лог, да не сринеш приложението.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="s5" class="slide">
+      <div class="card">
+        <h2>4) По-конкретни catch блокове (добра практика)</h2>
+        <div class="two">
+          <div>
+            <p>По-добре е да хващаме конкретни грешки първо, а общия <b>Exception</b> накрая.</p>
+            <div class="k">Пример</div>
+            <div class="codeCard">
+              <div class="codeTop">
+                <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+                <span class="codeTitle">Specific → General</span>
+              </div>
+<pre><code>try
+{
+    int age = int.Parse(txtAge.Text);
+    // ... SQL запис
+}
+catch (FormatException)
+{
+    MessageBox.Show("Възрастта трябва да е число.");
+}
+catch (Microsoft.Data.SqlClient.SqlException)
+{
+    MessageBox.Show("Проблем с базата данни.");
+}
+catch (Exception)
+{
+    MessageBox.Show("Неочаквана грешка.");
+}</code></pre>
+            </div>
+          </div>
+          <div class="note">
+            <div class="noteTitle">Защо е важно?</div>
+            <p>
+              Различните грешки изискват различна реакция. На потребителя не му трябва stack trace,
+              а кратко и разбираемо съобщение + възможност да продължи.
+            </p>
+            <div class="mini">
+              <span class="tag">ясни съобщения</span>
+              <span class="tag">по-малко сривове</span>
+              <span class="tag">по-лесна поддръжка</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="s6" class="slide">
+      <div class="card">
+        <h2>5) Практика: грешки при вход от потребител</h2>
+        <div class="two">
+          <div class="codeCard">
+            <div class="codeTop">
+              <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+              <span class="codeTitle">WinForms: валидиране + try-catch</span>
+            </div>
+<pre><code>try
+{
+    if (string.IsNullOrWhiteSpace(txtName.Text))
+        throw new ArgumentException("Името е задължително.");
+
+    int age = int.Parse(txtAge.Text);
+
+    MessageBox.Show("OK: " + txtName.Text + " (" + age + ")");
+}
+catch (ArgumentException ex)
+{
+    MessageBox.Show(ex.Message);
+}
+catch (FormatException)
+{
+    MessageBox.Show("Възрастта трябва да е число.");
+}</code></pre>
+          </div>
+          <div>
+            <div class="k">Типични проблеми</div>
+            <ul class="list">
+              <li>Празно поле (null/empty)</li>
+              <li>Текст към число (FormatException)</li>
+              <li>Извън допустим диапазон</li>
+            </ul>
+            <div class="callout">
+              Комбинация от <b>валидиране</b> + <b>try-catch</b> дава най-добър резултат: по-малко грешки и по-ясно поведение.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="s7" class="slide">
+      <div class="card">
+        <h2>6) Практика: грешки при връзка със SQL Server</h2>
+        <div class="two">
+          <div>
+            <div class="k">Причини</div>
+            <ul class="list">
+              <li>Грешен connection string</li>
+              <li>SQL Server не е стартиран</li>
+              <li>Няма достъп/права</li>
+              <li>Remote сървър — проблем с мрежа</li>
+            </ul>
+            <div class="note">
+              <div class="noteTitle">Идея</div>
+              <p>Хващаме <b>SqlException</b> и показваме кратко съобщение, вместо приложението да спре.</p>
+            </div>
+          </div>
+          <div class="codeCard">
+            <div class="codeTop">
+              <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+              <span class="codeTitle">Пример: Open() към база</span>
+            </div>
+<pre><code>try
+{
+    using var conn = new Microsoft.Data.SqlClient.SqlConnection(connectionString);
+    conn.Open();
+    MessageBox.Show("Свързването е успешно.");
+}
+catch (Microsoft.Data.SqlClient.SqlException)
+{
+    MessageBox.Show("Неуспешна връзка със SQL Server.");
+}</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="s8" class="slide">
+      <div class="card">
+        <h2>7) Практика: грешки при SQL заявка (INSERT) — с try-catch</h2>
+        <div class="two">
+          <div class="codeCard">
+            <div class="codeTop">
+              <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+              <span class="codeTitle">ADO.NET: INSERT</span>
+            </div>
+<pre><code>try
+{
+    using var conn = new Microsoft.Data.SqlClient.SqlConnection(connectionString);
+    using var cmd  = new Microsoft.Data.SqlClient.SqlCommand(
+        "INSERT INTO People(Name, Age) VALUES (@Name, @Age)", conn);
+
+    cmd.Parameters.AddWithValue("@Name", txtName.Text);
+    cmd.Parameters.AddWithValue("@Age", int.Parse(txtAge.Text));
+
+    conn.Open();
+    cmd.ExecuteNonQuery();
+    MessageBox.Show("Записът е добавен.");
+}
+catch (Microsoft.Data.SqlClient.SqlException)
+{
+    MessageBox.Show("Грешка при SQL заявка (таблица/ограничение/синтаксис).");
+}
+catch (Exception)
+{
+    MessageBox.Show("Неочаквана грешка.");
+}</code></pre>
+          </div>
+          <div class="note">
+            <div class="noteTitle">Чести причини</div>
+            <ul class="list">
+              <li>Грешно име на таблица/колона</li>
+              <li>NOT NULL нарушение</li>
+              <li>Типове данни не съвпадат</li>
+              <li>Primary key/unique нарушение</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="s9" class="slide">
+      <div class="card">
+        <h2>8) Схема на процеса: как минава един “Save” с try-catch</h2>
+        <div class="flow">
+          <div class="step">
+            <div class="stepTop">
+              <div class="badge">1</div><div class="stepTitle">Потребител въвежда данни</div>
+            </div>
+            <div class="stepBody">TextBox / NumericUpDown / DateTimePicker</div>
+          </div>
+
+          <div class="arrow">→</div>
+
+          <div class="step">
+            <div class="stepTop">
+              <div class="badge">2</div><div class="stepTitle">Валидиране</div>
+            </div>
+            <div class="stepBody">Празни полета • parse • диапазони</div>
+          </div>
+
+          <div class="arrow">→</div>
+
+          <div class="step">
+            <div class="stepTop">
+              <div class="badge">3</div><div class="stepTitle">try</div>
+            </div>
+            <div class="stepBody">Open() • ExecuteNonQuery()</div>
+          </div>
+
+          <div class="arrow">→</div>
+
+          <div class="step">
+            <div class="stepTop">
+              <div class="badge">4</div><div class="stepTitle">catch</div>
+            </div>
+            <div class="stepBody">MessageBox • лог • без срив</div>
+          </div>
+
+          <div class="arrow">→</div>
+
+          <div class="step">
+            <div class="stepTop">
+              <div class="badge">5</div><div class="stepTitle">finally</div>
+            </div>
+            <div class="stepBody">Затваряне/освобождаване на ресурси</div>
+          </div>
+        </div>
+
+        <div class="callout">
+          С <b>using</b> ресурсите се освобождават автоматично — често това заменя нуждата от finally за Connection/Command.
+        </div>
+      </div>
+    </section>
+
+    <section id="s10" class="slide" aria-label="demo">
+      <div class="card" id="demo">
+        <h2>9) Демонстрация: предизвикай грешка умишлено</h2>
+        <p class="muted">
+          Идея: „Предизвикваме грешка“ и показваме, че приложението не се срива, а дава ясно съобщение.
+        </p>
+
+        <div class="demoGrid">
+          <div class="demoCard">
+            <div class="demoTitle">Симулация: FormatException</div>
+            <div class="row">
+              <label>Възраст</label>
+              <input id="ageInput" type="text" placeholder="пример: 16" />
+            </div>
+            <button class="btn full" id="btnParse">Провери</button>
+            <div class="result" id="resParse">—</div>
+          </div>
+
+          <div class="demoCard">
+            <div class="demoTitle">Симулация: SqlException (пример)</div>
+            <div class="row">
+              <label>Connection string</label>
+              <input id="csInput" type="text" value="Server=localhost\\SQLEXPRESS;Database=TrainingCenterDB;..." />
+            </div>
+            <button class="btn ghost full" id="btnSql">Симулирай грешка</button>
+            <div class="result" id="resSql">—</div>
+          </div>
+
+          <div class="demoCard">
+            <div class="demoTitle">Симулация: Business правило</div>
+            <div class="row">
+              <label>Цена (лв.)</label>
+              <input id="priceInput" type="text" placeholder="пример: 2500" />
+            </div>
+            <button class="btn full" id="btnPrice">Провери цена</button>
+            <div class="result" id="resPrice">—</div>
+          </div>
+        </div>
+
+        <div class="codeCard">
+          <div class="codeTop">
+            <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+            <span class="codeTitle">Как изглежда демото във WinForms (идея)</span>
+          </div>
+<pre><code>try
+{
+    int age = int.Parse(txtAge.Text);
+    // ... SQL запис
+}
+catch (FormatException)
+{
+    MessageBox.Show("Възрастта трябва да е число.");
+}
+catch (Microsoft.Data.SqlClient.SqlException)
+{
+    MessageBox.Show("Проблем с базата данни.");
+}</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="s11" class="slide">
+      <div class="card">
+        <h2>10) Връзка с архитектурата на информационните системи</h2>
+        <div class="three">
+          <div class="layer">
+            <div class="layerTop">
+              <div class="layerTag">UI</div>
+              <div class="layerTitle">Потребителски интерфейс</div>
+            </div>
+            <p>Показва съобщения, валидира вход, управлява UX (MessageBox, подсказки).</p>
+          </div>
+
+          <div class="layer">
+            <div class="layerTop">
+              <div class="layerTag">BLL</div>
+              <div class="layerTitle">Бизнес логика</div>
+            </div>
+            <p>Правила и проверки (например “цена над 2000 изисква потвърждение”).</p>
+          </div>
+
+          <div class="layer">
+            <div class="layerTop">
+              <div class="layerTag">DAL</div>
+              <div class="layerTitle">Достъп до данни</div>
+            </div>
+            <p>SQL, връзка, заявки, параметри. Хваща/препредава грешки към горните слоеве.</p>
+          </div>
+        </div>
+
+        <div class="two">
+          <div class="note">
+            <div class="noteTitle">Въпрос</div>
+            <p>Добра практика ли е да показваме директно <b>ex.Message</b> на потребителя?</p>
+            <p class="muted">
+              Обикновено — не. По-добре е кратко, разбираемо съобщение + лог за разработчика.
+            </p>
+          </div>
+          <div class="note">
+            <div class="noteTitle">Принцип</div>
+            <p>
+              В UI казваме <b>какво да направи</b> потребителят. В логовете пазим детайлите (stack trace, кодове).
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="s12" class="slide">
+      <div class="card">
+        <h2>11) Добри практики</h2>
+        <div class="two">
+          <div>
+            <ul class="list">
+              <li>Не използваме <b>празен catch</b>.</li>
+              <li>Не „скриваме“ грешките — <b>логваме</b> ги.</li>
+              <li>Хващаме <b>конкретни exception-и</b> (SqlException, FormatException).</li>
+              <li>Показваме <b>ясно съобщение</b> към потребителя.</li>
+              <li>Използваме <b>parameterized queries</b> (за сигурност и коректност).</li>
+            </ul>
+          </div>
+          <div class="codeCard">
+            <div class="codeTop">
+              <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+              <span class="codeTitle">Без празен catch</span>
+            </div>
+<pre><code>catch (Exception ex)
+{
+    MessageBox.Show("Възникна грешка. Моля, опитайте отново.");
+    // лог: ex.ToString()
+}</code></pre>
+            <div class="hint">Потребител: кратко. Разработчик: подробности в лог.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="s13" class="slide">
+      <div class="card">
+        <h2>12) Въпроси към класа</h2>
+        <div class="qa">
+          <details class="q">
+            <summary>Каква е разликата между синтактична грешка и runtime error?</summary>
+            <p>Синтактичната пречи на компилацията, runtime се случва по време на изпълнение.</p>
+          </details>
+          <details class="q">
+            <summary>Какво става, ако не хванем exception?</summary>
+            <p>Програмата може да се срине или да спре текущата операция без контролирана реакция.</p>
+          </details>
+          <details class="q">
+            <summary>Кога използваме finally?</summary>
+            <p>Когато трябва винаги да освободим ресурси. При ADO.NET често помага using.</p>
+          </details>
+          <details class="q">
+            <summary>Защо е по-добре да хванем SqlException отделно?</summary>
+            <p>За да дадем специфично съобщение и да реагираме различно спрямо проблема с базата.</p>
+          </details>
+          <details class="q">
+            <summary>Добра практика ли е да показваме ex.Message?</summary>
+            <p>Обикновено не. Показваме кратко съобщение, а детайлите се записват в лог.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section id="s14" class="slide">
+      <div class="card">
+        <h2>13) Практически задачи за класа</h2>
+        <div class="tasks">
+          <div class="task">
+            <div class="taskTop">
+              <div class="taskTag">Задача 1</div>
+              <div class="taskTitle">Невалидна възраст</div>
+            </div>
+            <p>Направете TextBox за възраст и покажете MessageBox при FormatException.</p>
+          </div>
+          <div class="task">
+            <div class="taskTop">
+              <div class="taskTag">Задача 2</div>
+              <div class="taskTitle">Празно поле</div>
+            </div>
+            <p>Ако името е празно — хвърлете ArgumentException и го обработете в catch.</p>
+          </div>
+          <div class="task">
+            <div class="taskTop">
+              <div class="taskTag">Задача 3</div>
+              <div class="taskTitle">SQL грешка</div>
+            </div>
+            <p>Счупете името на таблица в SQL заявка и покажете как приложението не се срива.</p>
+          </div>
+          <div class="task">
+            <div class="taskTop">
+              <div class="taskTag">Задача 4</div>
+              <div class="taskTitle">Слоеве</div>
+            </div>
+            <p>Опишете къде ще сложите обработката: UI, BLL или DAL и защо.</p>
+          </div>
+        </div>
+
+        <div class="footerCard">
+          <a class="btn ghost" href="#s1">↑ Нагоре</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    $("btnParse").addEventListener("click", () => {
+      const v = $("ageInput").value.trim();
+      try {
+        const n = Number(v);
+        if (!Number.isFinite(n) || v === "") throw new Error("FormatException");
+        $("resParse").className = "result ok";
+        $("resParse").textContent = "OK: възраст = " + n;
+      } catch {
+        $("resParse").className = "result err";
+        $("resParse").textContent = "Грешка: въведи число (симулация на FormatException).";
+      }
+    });
+
+    $("btnSql").addEventListener("click", () => {
+      $("resSql").className = "result err";
+      $("resSql").textContent = "Грешка: неуспешна връзка/SQL проблем (симулация на SqlException).";
+    });
+
+    $("btnPrice").addEventListener("click", () => {
+      const raw = $("priceInput").value.trim().replace(",", ".");
+      const p = Number(raw);
+      if (!Number.isFinite(p) || raw === "") {
+        $("resPrice").className = "result err";
+        $("resPrice").textContent = "Грешка: невалидна цена.";
+        return;
+      }
+      if (p > 2000) {
+        const ok = confirm("Цената е над 2000 лв. Потвърждаваш ли?");
+        $("resPrice").className = ok ? "result ok" : "result warn";
+        $("resPrice").textContent = ok
+          ? "Потвърдено: операцията продължава."
+          : "Отказано: операцията се прекратява.";
+        return;
+      }
+      $("resPrice").className = "result ok";
+      $("resPrice").textContent = "OK: цената е в нормален диапазон.";
+    });
+
+    const links = document.querySelectorAll(".nav a");
+    const sections = [...document.querySelectorAll(".slide")];
+
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        const id = e.target.id;
+        links.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === "#" + id));
+      });
+    }, { threshold: 0.55 });
+
+    sections.forEach((s) => io.observe(s));
+  </script>
+</body>
+</html>
